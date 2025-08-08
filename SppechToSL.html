@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>❓ Q&A in ASL | SignConnect</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 2rem;
+      font-family: 'Orbitron', sans-serif;
+      background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+      background-attachment: fixed;
+      color: #00f0ff;
+      text-align: center;
+      overflow-x: hidden;
+    }
+
+    h1 {
+      font-size: 2.5rem;
+      text-shadow: 0 0 10px #00f0ff, 0 0 20px #00f0ff;
+      animation: flicker 2s infinite alternate;
+    }
+
+    @keyframes flicker {
+      0% { opacity: 1; }
+      100% { opacity: 0.92; }
+    }
+
+    p {
+      color: #b0faff;
+      max-width: 700px;
+      margin: 0.5rem auto;
+    }
+
+    .container {
+      background: rgba(0, 255, 255, 0.06);
+      border: 1px solid #00f0ff88;
+      border-radius: 20px;
+      padding: 2rem;
+      max-width: 700px;
+      margin: 2rem auto;
+      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(10px);
+    }
+
+    input[type="text"] {
+      width: 90%;
+      padding: 15px;
+      font-size: 1.1rem;
+      border: 1px solid #00f0ff55;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.05);
+      color: #00f0ff;
+      outline: none;
+    }
+
+    button {
+      background-color: #00f0ff;
+      color: #000;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 24px;
+      font-size: 1rem;
+      font-weight: bold;
+      margin: 1rem 10px 0;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-family: 'Orbitron', sans-serif;
+    }
+
+    button:hover {
+      background-color: #00bfa6;
+      box-shadow: 0 0 12px #00f0ff;
+      transform: scale(1.05);
+    }
+
+    iframe {
+      margin-top: 1rem;
+      border: none;
+      border-radius: 12px;
+      box-shadow: 0 0 20px rgba(0, 255, 200, 0.3);
+    }
+
+    #result {
+      margin-top: 2rem;
+    }
+
+    footer {
+      margin-top: 4rem;
+      color: #44c8ff;
+      font-size: 0.8rem;
+    }
+
+    .loading {
+      animation: pulse 1.5s infinite;
+      color: #00f0ff;
+    }
+
+    @keyframes pulse {
+      0% { opacity: 0.3; }
+      50% { opacity: 1; }
+      100% { opacity: 0.3; }
+    }
+
+    body::after {
+      content: "";
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 100%;
+      width: 100%;
+      background: radial-gradient(circle, rgba(0, 255, 255, 0.05) 1px, transparent 1px);
+      background-size: 50px 50px;
+      z-index: -1;
+      opacity: 0.2;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>❓ Ask Anything — Get Answer in ASL 🤖</h1>
+  <p>Type or speak your question. We'll answer it, and sign it with an animated avatar ✨</p>
+
+  <div class="container">
+    <input type="text" id="userInput" placeholder="Ask your question...">
+    <br />
+    <button onclick="processQuestion()">💡 Get Answer in ASL</button>
+    <button onclick="startVoiceInput()">🎙 Speak Question</button>
+  </div>
+
+  <div id="result"></div>
+
+  <footer>
+    © 2025 SignConnect. Empowering the Silent World. ✋
+  </footer>
+
+  <script>
+    const GEMINI_API_KEY = 'YOUR_GEMINI_API_KEY'; // 🔐 Replace with yours!
+
+    async function processQuestion(questionInput) {
+      const input = questionInput || document.getElementById("userInput").value.trim();
+      if (!input) return;
+
+      const resultDiv = document.getElementById("result");
+      resultDiv.innerHTML = "<p class='loading'>🤖 Thinking... please wait.</p>";
+
+      try {
+        // Step 1: Get answer from GROQ
+        const answerRes = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer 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"
+          },
+          body: JSON.stringify({
+            model: "llama3-70b-8192",
+            messages: [
+              { role: "system", content: "You are a helpful assistant. Answer the question clearly and concisely." },
+              { role: "user", content: input }
+            ],
+            temperature: 0.7
+          })
+        });
+
+        const answerData = await answerRes.json();
+        const answer = answerData.choices[0].message.content.trim();
+
+        // Step 2: Translate answer into ASL gloss
+        const glossRes = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer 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"
+          },
+          body: JSON.stringify({
+            model: "llama3-70b-8192",
+            messages: [
+              {
+                role: "system",
+                content: "You are an ASL translator. Convert this English answer into ASL gloss (signer-friendly word order). Give only the gloss."
+              },
+              {
+                role: "user",
+                content: answer
+              }
+            ],
+            temperature: 0.3
+          })
+        });
+
+        const glossData = await glossRes.json();
+        const gloss = glossData.choices[0].message.content.trim();
+        const encodedGloss = encodeURIComponent(gloss);
+
+        resultDiv.innerHTML = `
+          <p><strong>🧠 Answer:</strong> ${answer}</p>
+          <p><strong>🤟 ASL Gloss:</strong> <span style="color:#00ffc8;">${gloss}</span></p>
+          <iframe width="400" height="400" src="https://sign.mt/demo?text=${encodedGloss}" allowfullscreen></iframe>
+        `;
+      } catch (err) {
+        console.error(err);
+        resultDiv.innerHTML = "<p style='color:red;'>⚠️ Something went wrong. Try again later.</p>";
+      }
+    }
+
+    function startVoiceInput() {
+      const recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+      recognition.lang = 'en-US';
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+
+      recognition.start();
+
+      recognition.onresult = async (event) => {
+        const spokenText = event.results[0][0].transcript;
+        document.getElementById("userInput").value = spokenText;
+
+        // Use Gemini for pre-processing (optional)
+        const geminiResponse = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key=${GEMINI_API_KEY}`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: `Understand and answer this question: ${spokenText}` }] }]
+          })
+        });
+
+        const geminiData = await geminiResponse.json();
+        const geminiAnswer = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text;
+
+        if (geminiAnswer) {
+          processQuestion(geminiAnswer);
+        } else {
+          document.getElementById("result").innerHTML = "<p style='color:red;'>⚠️ Gemini couldn't process your voice.</p>";
+        }
+      };
+
+      recognition.onerror = (e) => {
+        alert("🎤 Speech recognition error: " + e.error);
+      };
+    }
+  </script>
+</body>
+</html>
